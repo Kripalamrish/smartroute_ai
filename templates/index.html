@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartRoute AI - Intelligent LLM Router</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #f3f6fb; color: #1e293b; display: flex; flex-direction: column; min-height: 100vh; }
+        .navbar {
+            background: linear-gradient(135deg, #1e3a8a, #2f5597);
+            color: #ffffff; padding: 16px 32px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        }
+        .app-title { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .app-badge { background-color: #f59e0b; color: #111827; font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; }
+        .user-profile { background-color: rgba(255, 255, 255, 0.15); padding: 8px 16px; border-radius: 20px; font-size: 0.95rem; font-weight: 600; }
+        .container { max-width: 860px; width: 92%; margin: 36px auto; background: #ffffff; padding: 28px; border-radius: 14px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07); }
+        .section-label { font-weight: 600; margin-bottom: 10px; color: #334155; display: block; }
+        .sample-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .chip { background: #e0e7ff; color: #1e40af; border: 1px solid #c7d2fe; padding: 6px 12px; border-radius: 16px; font-size: 0.82rem; cursor: pointer; }
+        .chip:hover { background: #c7d2fe; }
+        textarea { width: 100%; height: 110px; padding: 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 1rem; resize: vertical; outline: none; }
+        textarea:focus { border-color: #2f5597; }
+        .btn-submit { margin-top: 14px; background-color: #2f5597; color: white; border: none; padding: 12px 26px; font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer; }
+        .btn-submit:hover { background-color: #1e3a8a; }
+        .btn-submit:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        .output-wrapper { margin-top: 28px; display: none; }
+        .answer-box { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; line-height: 1.65; white-space: pre-wrap; font-size: 0.98rem; color: #0f172a; }
+        .model-info-box { margin-top: 14px; padding: 16px 20px; border-radius: 10px; border-left: 6px solid #2f5597; background-color: #eff6ff; display: flex; flex-direction: column; gap: 6px; }
+        .tier-simple { border-left-color: #16a34a; background-color: #f0fdf4; }
+        .tier-middle { border-left-color: #d97706; background-color: #fffbeb; }
+        .tier-heavy { border-left-color: #dc2626; background-color: #fef2f2; }
+        .model-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1rem; }
+        .model-meta { font-size: 0.88rem; color: #475569; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="app-title">SmartRoute AI <span class="app-badge">DEMO</span></div>
+        <div class="user-profile">User: xxxx</div>
+    </header>
+
+    <main class="container">
+        <label class="section-label">Try a Sample Prompt (Click to test each tier):</label>
+        <div class="sample-prompts">
+            <button class="chip" onclick="setPrompt('Explain the use of AI with simple examples.')">Simple Tier: "Explain the use of AI..."</button>
+            <button class="chip" onclick="setPrompt('Analyze and solve the cost vs latency trade-off in cloud computing.')">Middle Tier: "Analyze and solve..."</button>
+            <button class="chip" onclick="setPrompt('Create and generate a Python script for a binary search tree.')">Heavy Tier: "Create and generate..."</button>
+        </div>
+
+        <label for="promptInput" class="section-label">Enter Your Prompt:</label>
+        <textarea id="promptInput" placeholder="Type your query here..."></textarea>
+        <button id="submitBtn" class="btn-submit" onclick="sendPrompt()">Route & Generate Answer</button>
+
+        <div id="outputWrapper" class="output-wrapper">
+            <label class="section-label">Generated Answer:</label>
+            <div id="answerBox" class="answer-box"></div>
+
+            <div id="modelInfoBox" class="model-info-box">
+                <div class="model-header">
+                    <span id="modelTierBadge">Model Used: --</span>
+                    <span id="latencyBadge" style="font-size: 0.85rem;">-- ms</span>
+                </div>
+                <div id="modelNameText" class="model-meta"></div>
+                <div id="routingReasonText" class="model-meta"></div>
+                <div id="costSavedText" class="model-meta" style="font-weight: 600;"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function setPrompt(text) {
+            document.getElementById('promptInput').value = text;
+        }
+
+        async function sendPrompt() {
+            const promptText = document.getElementById('promptInput').value.trim();
+            if (!promptText) { alert("Please enter a prompt first!"); return; }
+
+            const btn = document.getElementById('submitBtn');
+            const outputWrapper = document.getElementById('outputWrapper');
+            const answerBox = document.getElementById('answerBox');
+            const modelInfoBox = document.getElementById('modelInfoBox');
+
+            btn.disabled = true;
+            btn.innerText = "Analyzing & Routing...";
+            outputWrapper.style.display = "block";
+            answerBox.innerText = "Analyzing prompt complexity and selecting the optimal model tier...";
+
+            try {
+                const response = await fetch("/ask", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ prompt: promptText })
+                });
+                const data = await response.json();
+
+                if (data.error) { answerBox.innerText = "Error: " + data.error; return; }
+
+                answerBox.innerText = data.answer;
+                document.getElementById('modelTierBadge').innerText = "Routed Tier: " + data.tier;
+                document.getElementById('latencyBadge').innerText = "Response Time: " + data.latency_ms + " ms";
+                document.getElementById('modelNameText').innerText = "Engine: " + data.model_name;
+                document.getElementById('routingReasonText').innerText = "Routing Rationale: " + data.reason;
+                document.getElementById('costSavedText').innerText = "Efficiency: " + data.cost_saved;
+
+                modelInfoBox.className = "model-info-box";
+                if (data.tier === "Simple Tier") modelInfoBox.classList.add("tier-simple");
+                else if (data.tier === "Middle Tier") modelInfoBox.classList.add("tier-middle");
+                else modelInfoBox.classList.add("tier-heavy");
+            } catch (err) {
+                answerBox.innerText = "Failed to connect to backend server. Make sure app.py is running.";
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Route & Generate Answer";
+            }
+        }
+    </script>
+</body>
+</html>
