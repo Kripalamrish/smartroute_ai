@@ -3,120 +3,241 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartRoute AI - Intelligent LLM Router</title>
+    <title>SmartRoute AI — Local Semantic Model Router</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-        body { background-color: #f3f6fb; color: #1e293b; display: flex; flex-direction: column; min-height: 100vh; }
-        .navbar {
-            background: linear-gradient(135deg, #1e3a8a, #2f5597);
-            color: #ffffff; padding: 16px 32px;
-            display: flex; justify-content: space-between; align-items: center;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-        }
-        .app-title { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-        .app-badge { background-color: #f59e0b; color: #111827; font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; }
-        .user-profile { background-color: rgba(255, 255, 255, 0.15); padding: 8px 16px; border-radius: 20px; font-size: 0.95rem; font-weight: 600; }
-        .container { max-width: 860px; width: 92%; margin: 36px auto; background: #ffffff; padding: 28px; border-radius: 14px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07); }
-        .section-label { font-weight: 600; margin-bottom: 10px; color: #334155; display: block; }
-        .sample-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-        .chip { background: #e0e7ff; color: #1e40af; border: 1px solid #c7d2fe; padding: 6px 12px; border-radius: 16px; font-size: 0.82rem; cursor: pointer; }
-        .chip:hover { background: #c7d2fe; }
-        textarea { width: 100%; height: 110px; padding: 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 1rem; resize: vertical; outline: none; }
-        textarea:focus { border-color: #2f5597; }
-        .btn-submit { margin-top: 14px; background-color: #2f5597; color: white; border: none; padding: 12px 26px; font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer; }
-        .btn-submit:hover { background-color: #1e3a8a; }
-        .btn-submit:disabled { background-color: #94a3b8; cursor: not-allowed; }
-        .output-wrapper { margin-top: 28px; display: none; }
-        .answer-box { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; line-height: 1.65; white-space: pre-wrap; font-size: 0.98rem; color: #0f172a; }
-        .model-info-box { margin-top: 14px; padding: 16px 20px; border-radius: 10px; border-left: 6px solid #2f5597; background-color: #eff6ff; display: flex; flex-direction: column; gap: 6px; }
-        .tier-simple { border-left-color: #16a34a; background-color: #f0fdf4; }
-        .tier-middle { border-left-color: #d97706; background-color: #fffbeb; }
-        .tier-heavy { border-left-color: #dc2626; background-color: #fef2f2; }
-        .model-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1rem; }
-        .model-meta { font-size: 0.88rem; color: #475569; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; justify-content: center; padding: 32px 16px; }
+        .container { width: 100%; max-width: 860px; }
+        header { text-align: center; margin-bottom: 26px; }
+        header h1 { font-size: 1.9rem; color: #38bdf8; margin-bottom: 6px; }
+        header p { color: #94a3b8; font-size: 0.95rem; }
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        textarea { width: 100%; height: 105px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 12px; font-size: 1rem; resize: vertical; outline: none; }
+        textarea:focus { border-color: #38bdf8; }
+        .controls { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 12px; flex-wrap: wrap; }
+        .samples { display: flex; gap: 8px; flex-wrap: wrap; }
+        .sample-btn { background: #334155; color: #e2e8f0; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
+        .sample-btn:hover { background: #475569; }
+        #submitBtn { background: #0284c7; color: #fff; border: none; padding: 10px 22px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+        #submitBtn:hover { background: #0369a1; }
+        #submitBtn:disabled { background: #475569; cursor: not-allowed; }
+        .hidden { display: none; }
+        .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
+        .meta-box { background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; }
+        .meta-label { font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
+        .meta-value { font-size: 0.95rem; font-weight: 600; color: #38bdf8; }
+        .reason-box { background: #0f172a; padding: 10px 12px; border-radius: 8px; border-left: 3px solid #22c55e; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 16px; }
+        .answer-box { background: #0f172a; padding: 18px; border-radius: 8px; border: 1px solid #334155; line-height: 1.65; font-size: 0.96rem; min-height: 80px; }
+        .prose-block { white-space: pre-wrap; margin-bottom: 12px; color: #e2e8f0; }
+        .code-wrapper { background: #020617; border: 1px solid #334155; border-radius: 8px; margin: 12px 0; overflow: hidden; }
+        .code-header { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 6px 12px; font-size: 0.78rem; color: #94a3b8; border-bottom: 1px solid #334155; }
+        .copy-btn { background: #0284c7; color: #fff; border: none; padding: 4px 10px; border-radius: 5px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+        .copy-btn:hover { background: #0369a1; }
+        .copy-btn.copied { background: #16a34a; }
+        pre { padding: 14px; overflow-x: auto; margin: 0; }
+        code { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.9rem; color: #38bdf8; white-space: pre; }
+        .cursor { display: inline-block; width: 8px; height: 16px; background: #38bdf8; animation: blink 0.8s infinite; vertical-align: middle; margin-left: 3px; }
+        @keyframes blink { 50% { opacity: 0; } }
     </style>
 </head>
 <body>
-    <header class="navbar">
-        <div class="app-title">SmartRoute AI <span class="app-badge">DEMO</span></div>
-        <div class="user-profile">User: xxxx</div>
+<div class="container">
+    <header>
+        <h1>SmartRoute AI</h1>
+        <p>Offline Semantic Embedding Router &bull; Local Ollama 3-Tier Execution</p>
     </header>
 
-    <main class="container">
-        <label class="section-label">Try a Sample Prompt (Click to test each tier):</label>
-        <div class="sample-prompts">
-            <button class="chip" onclick="setPrompt('Explain the use of AI with simple examples.')">Simple Tier: "Explain the use of AI..."</button>
-            <button class="chip" onclick="setPrompt('Analyze and solve the cost vs latency trade-off in cloud computing.')">Middle Tier: "Analyze and solve..."</button>
-            <button class="chip" onclick="setPrompt('Create and generate a Python script for a binary search tree.')">Heavy Tier: "Create and generate..."</button>
+    <div class="card">
+        <textarea id="promptInput" placeholder="Ask anything — simple definition, code debugging, or full Python implementation..."></textarea>
+        <div class="controls">
+            <div class="samples">
+                <button class="sample-btn" onclick="setSample('What is the difference between RAM and ROM in a computer?')">Simple Sample</button>
+                <button class="sample-btn" onclick="setSample('Why does my Python recursive function crash with stack overflow when n reaches 10,000?')">Middle Sample</button>
+                <button class="sample-btn" onclick="setSample('Write a clean Python program for 3x3 matrix multiplication without external libraries.')">Code Sample</button>
+            </div>
+            <button id="submitBtn" onclick="sendPrompt()">Route &amp; Generate</button>
         </div>
+    </div>
 
-        <label for="promptInput" class="section-label">Enter Your Prompt:</label>
-        <textarea id="promptInput" placeholder="Type your query here..."></textarea>
-        <button id="submitBtn" class="btn-submit" onclick="sendPrompt()">Route & Generate Answer</button>
-
-        <div id="outputWrapper" class="output-wrapper">
-            <label class="section-label">Generated Answer:</label>
-            <div id="answerBox" class="answer-box"></div>
-
-            <div id="modelInfoBox" class="model-info-box">
-                <div class="model-header">
-                    <span id="modelTierBadge">Model Used: --</span>
-                    <span id="latencyBadge" style="font-size: 0.85rem;">-- ms</span>
-                </div>
-                <div id="modelNameText" class="model-meta"></div>
-                <div id="routingReasonText" class="model-meta"></div>
-                <div id="costSavedText" class="model-meta" style="font-weight: 600;"></div>
+    <div id="resultCard" class="card hidden">
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div class="meta-label">Selected Tier</div>
+                <div class="meta-value" id="tierBadge">—</div>
+            </div>
+            <div class="meta-box">
+                <div class="meta-label">Local Model</div>
+                <div class="meta-value" id="modelBadge">—</div>
+            </div>
+            <div class="meta-box">
+                <div class="meta-label">Routing / Total Time</div>
+                <div class="meta-value" id="latencyBadge">—</div>
+            </div>
+            <div class="meta-box">
+                <div class="meta-label">Cost Efficiency</div>
+                <div class="meta-value" id="costBadge" style="color:#22c55e;">—</div>
             </div>
         </div>
-    </main>
 
-    <script>
-        function setPrompt(text) {
-            document.getElementById('promptInput').value = text;
+        <div class="reason-box" id="reasonBox">Analyzing prompt complexity...</div>
+        <div class="answer-box" id="answerBox"></div>
+    </div>
+</div>
+
+<script>
+    function setSample(text) {
+        document.getElementById("promptInput").value = text;
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function cleanCodeText(rawCode) {
+        // Remove stray backslash-space escapes and trailing backslashes so code runs immediately
+        return rawCode
+            .replace(/\\ /g, " ")
+            .replace(/\\\n/g, "\n")
+            .replace(/\\t/g, "    ")
+            .trim();
+    }
+
+    function renderFormattedResponse(rawText, container) {
+        // Parse ```lang ... ``` fenced code blocks cleanly
+        const fenceRegex = /```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g;
+        let lastIndex = 0;
+        let match;
+        let html = "";
+        let blockIndex = 0;
+        const extractedCodes = [];
+
+        while ((match = fenceRegex.exec(rawText)) !== null) {
+            const proseBefore = rawText.slice(lastIndex, match.index).trim();
+            if (proseBefore) {
+                html += `<div class="prose-block">${escapeHtml(proseBefore.replace(/\\ /g, " "))}</div>`;
+            }
+
+            const lang = match[1] || "code";
+            const cleanedCode = cleanCodeText(match[2]);
+            extractedCodes.push(cleanedCode);
+
+            html += `
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span>${escapeHtml(lang.toUpperCase())}</span>
+                        <button class="copy-btn" onclick="copyCodeBlock(${blockIndex}, this)">Copy Code</button>
+                    </div>
+                    <pre><code>${escapeHtml(cleanedCode)}</code></pre>
+                </div>
+            `;
+            blockIndex++;
+            lastIndex = fenceRegex.lastIndex;
         }
 
-        async function sendPrompt() {
-            const promptText = document.getElementById('promptInput').value.trim();
-            if (!promptText) { alert("Please enter a prompt first!"); return; }
-
-            const btn = document.getElementById('submitBtn');
-            const outputWrapper = document.getElementById('outputWrapper');
-            const answerBox = document.getElementById('answerBox');
-            const modelInfoBox = document.getElementById('modelInfoBox');
-
-            btn.disabled = true;
-            btn.innerText = "Analyzing & Routing...";
-            outputWrapper.style.display = "block";
-            answerBox.innerText = "Analyzing prompt complexity and selecting the optimal model tier...";
-
-            try {
-                const response = await fetch("/ask", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ prompt: promptText })
-                });
-                const data = await response.json();
-
-                if (data.error) { answerBox.innerText = "Error: " + data.error; return; }
-
-                answerBox.innerText = data.answer;
-                document.getElementById('modelTierBadge').innerText = "Routed Tier: " + data.tier;
-                document.getElementById('latencyBadge').innerText = "Response Time: " + data.latency_ms + " ms";
-                document.getElementById('modelNameText').innerText = "Engine: " + data.model_name;
-                document.getElementById('routingReasonText').innerText = "Routing Rationale: " + data.reason;
-                document.getElementById('costSavedText').innerText = "Efficiency: " + data.cost_saved;
-
-                modelInfoBox.className = "model-info-box";
-                if (data.tier === "Simple Tier") modelInfoBox.classList.add("tier-simple");
-                else if (data.tier === "Middle Tier") modelInfoBox.classList.add("tier-middle");
-                else modelInfoBox.classList.add("tier-heavy");
-            } catch (err) {
-                answerBox.innerText = "Failed to connect to backend server. Make sure app.py is running.";
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "Route & Generate Answer";
+        const remainingText = rawText.slice(lastIndex).trim();
+        if (remainingText) {
+            // Handle unclosed ``` block while still streaming
+            const openFence = remainingText.match(/^```([a-zA-Z0-9_+-]*)\n?([\s\S]*)$/);
+            if (openFence) {
+                const lang = openFence[1] || "code";
+                const cleanedCode = cleanCodeText(openFence[2]);
+                html += `
+                    <div class="code-wrapper">
+                        <div class="code-header"><span>${escapeHtml(lang.toUpperCase())} (streaming...)</span></div>
+                        <pre><code>${escapeHtml(cleanedCode)}</code></pre>
+                    </div>
+                `;
+            } else {
+                html += `<div class="prose-block">${escapeHtml(remainingText.replace(/\\ /g, " "))}</div>`;
             }
         }
-    </script>
+
+        window._latestCodeBlocks = extractedCodes;
+        container.innerHTML = html || '<span class="cursor"></span>';
+    }
+
+    function copyCodeBlock(idx, btn) {
+        const codeText = (window._latestCodeBlocks || [])[idx] || "";
+        navigator.clipboard.writeText(codeText).then(() => {
+            btn.textContent = "Copied!";
+            btn.classList.add("copied");
+            setTimeout(() => {
+                btn.textContent = "Copy Code";
+                btn.classList.remove("copied");
+            }, 2000);
+        });
+    }
+
+    async function sendPrompt() {
+        const promptInput = document.getElementById("promptInput");
+        const submitBtn = document.getElementById("submitBtn");
+        const resultCard = document.getElementById("resultCard");
+        const answerBox = document.getElementById("answerBox");
+        const prompt = promptInput.value.trim();
+
+        if (!prompt) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Routing...";
+        resultCard.classList.remove("hidden");
+        answerBox.innerHTML = '<span style="color:#94a3b8;">Loading local model &amp; streaming response...</span><span class="cursor"></span>';
+
+        const totalStart = performance.now();
+
+        try {
+            // Phase 1: Ultra-Fast Semantic Routing (<5 ms)
+            const routeRes = await fetch("/route", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ prompt })
+            });
+            const routeData = await routeRes.json();
+
+            if (!routeRes.ok) {
+                answerBox.textContent = routeData.error || "Routing error.";
+                return;
+            }
+
+            document.getElementById("tierBadge").textContent = routeData.tier;
+            document.getElementById("modelBadge").textContent = routeData.model_name;
+            document.getElementById("costBadge").textContent = routeData.cost_saved;
+            document.getElementById("reasonBox").textContent = routeData.reason;
+            document.getElementById("latencyBadge").textContent = `${routeData.route_ms} ms route | streaming...`;
+
+            submitBtn.textContent = "Generating...";
+
+            // Phase 2: Live Streaming with Automatic Code Formatting
+            const streamRes = await fetch("/stream", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    prompt: prompt,
+                    tier_key: routeData.tier_key
+                })
+            });
+
+            const reader = streamRes.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let fullText = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                fullText += decoder.decode(value, { stream: true });
+                renderFormattedResponse(fullText, answerBox);
+            }
+
+            renderFormattedResponse(fullText, answerBox);
+            const totalSec = ((performance.now() - totalStart) / 1000).toFixed(2);
+            document.getElementById("latencyBadge").textContent = `${routeData.route_ms} ms route | ${totalSec}s total`;
+
+        } catch (err) {
+            answerBox.textContent = "Connection error: " + err.message;
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Route & Generate";
+        }
+    }
+</script>
 </body>
 </html>
